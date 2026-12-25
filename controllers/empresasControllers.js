@@ -1,5 +1,6 @@
 const db = require("../data/db")
 const bcrypt = require("bcryptjs") // Importamos a ferramenta de criptografia
+const contaModel = require('../models/empresaModel')
 
 const cadastrarEmpresa = async (req, res) => {
     const { nome_empresa, email, senha } = req.body
@@ -11,8 +12,9 @@ const cadastrarEmpresa = async (req, res) => {
 
     try {
         // 1. Verificamos se o e-mail já foi cadastrado antes
-        const [empresaExiste] = await db.query('SELECT * FROM empresas WHERE email = ?', [email])
-        if (empresaExiste.length > 0) {
+        const existe = await contaModel.buscarContaPorEmail(email)
+
+        if (existe.length > 0) {
             return res.status(400).json({ erro: "Este e-mail já está cadastrado." })
         }
 
@@ -24,8 +26,7 @@ const cadastrarEmpresa = async (req, res) => {
         // 3. Salvando no banco de dados
         // 1º e 2º ???: Qual o comando SQL para inserir na tabela 'empresas' as colunas (nome_empresa, email, senha)?
         // E quais variáveis vamos passar no array para substituir os '?' (Atenção: usamos a senha normal ou a criptografada?)
-        const [resultado] = await db.query('INSERT INTO empresas (nome_empresa, email, senha) VALUE(?,?,?)',
-            [nome_empresa, email, senhaCriptografada])
+        const resultado = await contaModel.cadastrarEmpresa(nome_empresa, email, senhaCriptografada)
 
         res.status(201).json({
             respostaStatus: "Empresa cadastrada com sucesso!",
@@ -48,20 +49,17 @@ const loginEmpresa = async (req, res) => {
 
     try {
         // 2. Buscamos se existe alguma empresa com esse e-mail no banco
-        const [empresaExiste] = await db.query('SELECT * FROM empresas WHERE email = ?', [email])
+        const existe = await contaModel.buscarContaPorEmail(email)
         
         // Se a lista voltar vazia (tamanho 0), é porque o e-mail não existe
-        if (empresaExiste.length === 0) {
+        if (existe.length === 0) {
             // Nota de Segurança: Usamos uma mensagem genérica para não dar dicas a invasores
             return res.status(401).json({ erro: "E-mail ou senha incorretos." }) 
         }
 
-        // Se o código chegou até aqui, a empresa existe! Vamos guardar os dados dela numa variável
-        const empresa = empresaExiste[0]
-
         // 3. A Prova Real (Comparando as senhas)
         // O bcrypt.compare() pede duas coisas: a senha pura (digitada agora) e a senha criptografada (do banco)
-        const senhaValida = await bcrypt.compare(senha, empresa.senha)
+        const senhaValida = await bcrypt.compare(senha, existe.senha)
 
         if (!senhaValida) {
             return res.status(401).json({ erro: "E-mail ou senha incorretos." })

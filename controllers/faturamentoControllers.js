@@ -1,13 +1,5 @@
-/*
-variaveis: 
-id  -  PK
-empresa_id  -  PF
-valor - int
-motivo - Varchar
-dataF - YYYY/MM/DD
-*/
-
 const db = require("../data/db")
+const faturamentoModel = require('../models/faturamentoModel')
 
 const gravarFaturamento = async (req,res) =>{
     const {valor, motivo, data, empresa_id} = req.body
@@ -32,10 +24,8 @@ const gravarFaturamento = async (req,res) =>{
     }
 
     try{ 
-        const [resultado] = await db.query(
-            'INSERT INTO faturamentos (valor, motivo, dataF, empresa_id) VALUES (? ,?, ?, ?)', 
-            [valor, motivo, data, empresa_id]
-        )
+        const resultado = faturamentoModel.criarFaturamento(valor, motivo, data, empresa_id)
+
         res.status(201).json({respostaStatus: "Faturamento cadastrado com sucesso.", faturamentoId: resultado.insertId})
     }catch(erro){
         console.log(erro)
@@ -80,7 +70,7 @@ const editarFaturamento = async (req,res) =>{
         valores.push(id, empresa_id)
 
         const query = `UPDATE faturamentos SET ${camposParaAtualizar.join(', ')} WHERE id = ? AND empresa_id = ?`
-        const [resultado] = await db.query(query, valores)
+        const resultado = await faturamentoModel.editarFaturamento(query, valores)
 
         if (resultado.affectedRows === 0){
              return res.status(404).json({ erro: "Faturamento não encontrado ou não pertence a esta empresa." })
@@ -96,10 +86,7 @@ const editarFaturamento = async (req,res) =>{
 const excluirFaturamento = async (req,res) =>{
     const { id, empresa_id } = req.params 
     try {
-        const [resultado] = await db.query(
-            'DELETE FROM faturamentos WHERE id = ? AND empresa_id = ?',
-             [id, empresa_id]
-        )
+        const resultado = await faturamentoModel.excluirFaturamento(id, empresa_id)
         
         if (resultado.affectedRows === 0){
              return res.status(404).json({ erro: "Faturamento não encontrado ou não pertence a esta empresa." })
@@ -131,10 +118,7 @@ const pegar1Faturamento = async (req,res) =>{
     const {empresa_id, id} = req.params
     
     try{
-        const [faturamento] = await db.query(
-            'SELECT * FROM faturamentos WHERE empresa_id = ? AND id = ?', 
-            [empresa_id, id]
-        )
+        const faturamento = await faturamentoModel.pegar1Faturamento(empresa_id, id)
 
         if(faturamento.length === 0){
             return res.status(404).json({ erro: "Faturamento não encontardo, ou não pertencente a empresa."})
@@ -151,11 +135,11 @@ const pegar1Faturamento = async (req,res) =>{
 const calcularFaturamentoTotal = async (req,res) =>{
     const { empresa_id } = req.params
         try {
-            const [faturamento] = await db.query(
+            const faturamentoTotal = await db.query(
                 'SELECT SUM(valor) as total, COUNT(*) as qtd FROM faturamentos WHERE empresa_id = ?', 
                 [empresa_id]
             )
-            res.status(200).json(faturamento[0])
+            res.status(200).json(faturamentoTotal[0])
         } catch (erro) {
             console.log(erro)
             res.status(500).json({ erro: "Erro ao calcular faturamento total." })

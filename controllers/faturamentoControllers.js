@@ -1,4 +1,3 @@
-const db = require("../data/db")
 const faturamentoModel = require('../models/faturamentoModel')
 
 const gravarFaturamento = async (req,res) =>{

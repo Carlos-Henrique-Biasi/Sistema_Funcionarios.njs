@@ -1,4 +1,3 @@
-const db = require("../data/db")
 const bcrypt = require("bcryptjs") // Importamos a ferramenta de criptografia
 const contaModel = require('../models/empresaModel')
 
